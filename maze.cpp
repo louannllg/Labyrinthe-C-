@@ -1,3 +1,12 @@
+//================================================================
+// maze.cpp LOUANN LE GUYADER ID4B
+//================================================================
+
+
+
+
+
+
 #include "maze.h"
 
 //CONSTRUCTEUR PAR DEFAUT : LABYRINTHE VIDE
