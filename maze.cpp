@@ -29,14 +29,10 @@ Maze::Maze(const std::string& fileName){
     entryY = 0;        
     exitX = 0;
     exitY = 0;
-    agentX = 0;
-    agentY = 0;
-    steps = 0;
-    explored = 0;
+
 
     buildAscii();
     load(fileName);
-    resetAgent();
 
 }
 //CONSTRUCTEUR PAR PARAMETRE : LABYRINTHE CHARGE A PARTIR D'UN FICHIER .mz + ENTREE/SORTIE ALEATOIRE SI randomize == true
@@ -47,40 +43,36 @@ Maze ::Maze(const std::string& fileName, bool randomize){
     entryY = 0;        
     exitX = 0;
     exitY = 0;
-    agentX = 0;
-    agentY = 0;
-    steps = 0;
-    explored = 0;
 
     buildAscii();
     load(fileName);
     if(randomize){
         randomizeEntryExit();
     }
-    resetAgent();
 
 }
 //AFFICHAGE DU LABYRINTHE 
-void Maze::display() const{
+void Maze::display(int ax, int ay, const std::vector<int>* visited,int steps, int explored) const{
         if (map.empty()){
         std::cout << "(labyrinthe vide)" << std::endl;
         return;
     }
     // SI LE X ET Y CORRESPOND A L'AGENT ALORS L'ASCII AFFICHERA L'AGENT
-    for (int y = 0; y < height; ++y){
-        for (int x = 0; x < width; ++x){
-            int cell = map[index(x, y)];
-            if (x == agentX && y == agentY){
-                std::cout << ascii[AGENT];
-            //AJOUTE UN POINT DE COULEUR EN FONCTION DU NOMBRE DE PASSAGES DEPUIS L'ENTREE
-            } else if (cell == EMPTY && !visited.empty() && visited[index(x, y)] > 0){
-                std::cout << dotColor(visited[index(x, y)]) << " \u00B7\033[0m";   // point colore
-            }else{
-                std::cout << ascii[cell];
+    
+        for (int y = 0; y < height; ++y){
+            for (int x = 0; x < width; ++x){
+                int cell = map[index(x, y)];
+                if (x == ax && y == ay){
+                    std::cout << ascii[AGENT];
+                } else if (cell == EMPTY && visited && !visited->empty() && (*visited)[index(x, y)] > 0){
+                    std::cout << dotColor((*visited)[index(x, y)]) << " \u00B7\033[0m";
+                } else {
+                    std::cout << ascii[cell];
+                }
             }
+            std::cout << '\n';
         }
-        std::cout << '\n';
-    }
+    
     //POUR CHAQUES AFFICHAGE DU LABYRINTHE ON AFFICHE LE NOMBRE DE PAS ET LE NOMBRE DE CASES EXPLOREES
     std::cout << "Pas : " << steps << '\n';
     std::cout << "Cases explorees : " << explored << '\n';
@@ -251,67 +243,4 @@ void Maze::randomizeEntryExit(){
 bool Maze::isWalkable(int x, int y) const{
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
     return map[index(x, y)] != WALL;
-}
-
-//------------Agent methods---------------
-
-//ON PLACE L'AGENT A L'ENTREE, ON REINITIALISE LES PAS ET LES CASES EXPLOREES, ON REINITIALISE LE TABLEAU DES CASES VISITEES
-void Maze::resetAgent(){
-    agentX = entryX;
-    agentY = entryY;
-    steps = 0;
-    explored = 1;
-    visited.assign(width * height, 0);
-    visited[index(agentX, agentY)] = 1;
-}
-
-
-bool Maze::moveAgent(){
-    if (map.empty()) return false;
-    // ON DEFINIT LES DEPLACEMENTS POSSIBLES : HAUT, BAS, GAUCHE, DROITE
-    int dx[4] = {0, 0, -1, 1}; //GAUCHE, DROITE
-    int dy[4] = {-1, 1, 0, 0}; //HAUT, BAS
-
-    int possibleMoves[4];
-    int n = 0;
-    //POUR CHAQUES CASES COLLEE A L'AGENT, SI ELLE EST MARCHEABLE, ON L'AJOUTE DANS LE TABLEAU DES DEPLACEMENTS POSSIBLES
-    for (int i = 0; i < 4; i++){
-        if (isWalkable(agentX + dx[i], agentY + dy[i])){
-             possibleMoves[n] = i;
-             ++n;
-        }
-    }
-    //AGENT BLOQUE
-    if (n == 0){
-         return false;
-    } 
-    
-    //ON CHOISIT UN DEPLACEMENT ALEATOIREMENT PARMI CELLES POSSIBLES
-    int move = possibleMoves[std::rand() % n]; 
-    
-    //ON DEPLACE L'AGENT
-    agentX += dx[move];
-    agentY += dy[move];
-    steps += 1;
-
-    //SI ON EST PAS ENCORE VISITEE, ON ENREGISTRE QU'ON A VISITE
-    if (visited[index(agentX, agentY)] == 0){
-        explored += 1;
-    }
-    visited[index(agentX, agentY)] += 1;
-    
-    return true;
-}
-
-
-bool Maze::isAgentAtExit() const{
-    return (agentX == exitX && agentY == exitY);
-}
-
-int Maze::getSteps() const{
-    return steps;
-}
-
-int Maze::getExplored() const{
-    return explored;
 }

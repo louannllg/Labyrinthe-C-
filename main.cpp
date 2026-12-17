@@ -13,6 +13,7 @@
 #include <thread>
 #include <chrono>
 #include "maze.h"
+#include "agent.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -23,25 +24,27 @@ static const int MAX_STEPS = 10000000;
 //PAUSE ENTRE LES DEPLACEMENTS DE L'AGENT (en millisecondes)
 static void pause_ms(int ms){
     std::this_thread::sleep_for(std::chrono::milliseconds(ms));
-}
+};
+
 
  // AFFICHAGE D'UN LABYRINTHE EN ACTION
-static void runDemo(const std::string& file, bool randomize, int delayMs){
+static void runDemo(const std::string& file, bool randomize, int delayMs, AlgoType algo){
     Maze m(file, randomize);
-    m.resetAgent();
+    Agent a(m, algo);
+
     std::cout << "\033[2J\033[H";
     
     //TANT QUE L'AGENT EST PAS SORTIE : ON SE PLACE EN HAUT A GAUCHE, ON AFFICHE LE LABYRINTHE, ON ATTEND UN PEU, ON DEPLACE L'AGENT                          
-    while (!m.isAgentAtExit() && m.getSteps() < MAX_STEPS){
+    while (!a.isAgentAtExit() && a.getSteps() < MAX_STEPS){
         std::cout << "\033[H";                             
-        m.display();
+        m.display(a.getX(), a.getY(), &a.getVisited(), a.getSteps(), a.getExplored());
         pause_ms(delayMs);
-        if (!m.moveAgent()) break;
+        if (!a.moveAgent()) break;
     }
     // QUAND L'AGENT EST SORTIE OU BLOQUE : ON AFFICHE LE LABYRINTHE UNE DERNIERE FOIS
     std::cout << "\033[H";
-    m.display();                                     
-    if (m.isAgentAtExit())
+    m.display(a.getX(), a.getY(), &a.getVisited(), a.getSteps(), a.getExplored());                                     
+    if (a.isAgentAtExit())
         std::cout << "Sortie atteinte !" << std::endl;
     else
         std::cout << "Sortie non atteinte." << std::endl;
@@ -49,9 +52,8 @@ static void runDemo(const std::string& file, bool randomize, int delayMs){
    pause_ms(1500);
 }
 
-
 // AFFICHAGE DES INDICATEUR DE PERFORMANCES 
-static void runTests(const std::string& file, int nbTests, bool randomize){
+static void runTests(const std::string& file, int nbTests, bool randomize, AlgoType algo){
     long totalExplored = 0; 
     long totalSteps = 0;
     int minExplored = INT_MAX;
@@ -59,26 +61,35 @@ static void runTests(const std::string& file, int nbTests, bool randomize){
     int minTest = 0;
     int maxTest = 0;
     int done = 0; // NOMBRE DE TESTS VALIDES (AGENT A ATTEINT LA SORTIE)                                  
+    int minSteps = INT_MAX;
+    int maxSteps = 0;
+    int minStepTest = 0;
+    int maxStepTest = 0;
+
+
 
     //POUR CHAQUES TESTS ON RECHARGE UN NOUVEAU LABYRINTHE, ON RESET L'AGENT
     for (int t = 1; t <= nbTests; ++t){
         Maze m(file, randomize);                     
-        m.resetAgent();
+        Agent a(m, algo);
         
         
-        while (!m.isAgentAtExit() && m.getSteps() < MAX_STEPS){
-            if (!m.moveAgent()) break;
+        while (!a.isAgentAtExit() && a.getSteps() < MAX_STEPS){
+            if (!a.moveAgent()) break;
         }
-        if (!m.isAgentAtExit()) continue;            
+        if (!a.isAgentAtExit()) continue;            
 
         //POUR CHAQUES TESTS VALIDES ON MET A JOUR LES STATS, ON RECUPERE LE NOMBRE DE CASES EXPLOREES ET LE NOMBRE DE PAS, ON MET A JOUR LES MAX ET MIN
         ++done;
-        totalExplored += m.getExplored();
-        totalSteps    += m.getSteps();
+        totalExplored += a.getExplored();
+        totalSteps    += a.getSteps();
 
     
-        if (m.getExplored() < minExplored){ minExplored = m.getExplored(); minTest = t; }
-        if (m.getExplored() > maxExplored){ maxExplored = m.getExplored(); maxTest = t; }
+        if (a.getExplored() < minExplored){ minExplored = a.getExplored(); minTest = t; }
+        if (a.getExplored() > maxExplored){ maxExplored = a.getExplored(); maxTest = t; }
+
+        if (a.getSteps()< minSteps) { minSteps = a.getSteps(); minStepTest = t; }
+        if (a.getSteps() > maxSteps) { maxSteps = a.getSteps(); maxStepTest = t; }
     }
 
     if (done == 0){
@@ -86,15 +97,33 @@ static void runTests(const std::string& file, int nbTests, bool randomize){
         return;
     }
     
+    if (algo == RandomWalk){
     std::cout << "\n=== " << file
-              <<  (randomize ? " (entrée/sorties aléatoires)" : " (entrée/sorties du fichier)")
+              <<  (randomize ? " (Chemin aléatoire avec entrée/sorties aléatoires)" : " (Chemin aléatoire avec entrée/sorties du fichier)")
               << " ===\n"
               << "Tests effectues : " << done << "\n"
-              << "Cases explorees en moyenne : " << (double)totalExplored / done << "\n"
+              << "Maximum de pas : "<< maxSteps << " pas (test "<<maxStepTest<<")\n"
+              << "Minimum de pas : "<< minSteps << " pas (test "<<minStepTest<<")\n"
               << "Pas en moyenne : " << (double)totalSteps / done << "\n"
               << "Maximum : " << maxExplored << " cases (test " << maxTest << ")\n"
-              << "Minimum : " << minExplored << " cases (test " << minTest << ")\n\n";
+              << "Minimum : " << minExplored << " cases (test " << minTest << ")\n\n"
+              << "Cases explorees en moyenne : " << (double)totalExplored / done << "\n";
+    }
+    if (algo == DFS){
+    std::cout << "\n=== " << file
+              <<  (randomize ? " (Chemin DFS avec entrée/sorties aléatoires)" : " (Chemin DFS avec entrée/sorties du fichier)")
+              << " ===\n"
+              << "Tests effectues : " << done << "\n"
+              << "Maximum de pas : "<< maxSteps << " pas (test "<<maxStepTest<<")\n"
+              << "Minimum de pas : "<< minSteps << " pas (test "<<minStepTest<<")\n"
+              << "Pas en moyenne : " << (double)totalSteps / done << "\n"
+              << "Maximum de cases: " << maxExplored << " cases (test " << maxTest << ")\n"
+              << "Minimum de cases: " << minExplored << " cases (test " << minTest << ")\n\n"
+              << "Cases explorees en moyenne : " << (double)totalExplored / done << "\n";
+    }
+
 }
+
 
 int main(){
 #ifdef _WIN32
@@ -104,12 +133,14 @@ int main(){
     std::srand((unsigned)std::time(0));
     const std::string file = "maze.mz";
 
-    //LABYRINTHE ET STATS ENTREE/SORTIE DU FICHIER
-    runDemo(file, false , 1);
-    runTests(file, 100, false);
+    //AFFICCHAGE LABYRINTHE ET STATS D'ABORD DFS PUIS ALEATOIRE
+    runDemo(file, false , 50, DFS);
 
-    //STATS AVEC ENTREE/SORTIE ALEATOIRES
-    runTests(file, 100, true);
+    runTests(file, 100, false, DFS);
+    runTests(file, 100, true, DFS);
+    runTests(file, 100, false, RandomWalk);
+    runTests(file, 100, true, RandomWalk);
+    
    
     return 0;
 }
