@@ -57,16 +57,14 @@ void Maze::display(int ax, int ay, const std::vector<int>* visited,int steps, in
         std::cout << "(labyrinthe vide)" << std::endl;
         return;
     }
-    // SI LE X ET Y CORRESPOND A L'AGENT ALORS L'ASCII AFFICHERA L'AGENT
-    
         for (int y = 0; y < height; ++y){
             for (int x = 0; x < width; ++x){
                 int cell = map[index(x, y)];
-                if (x == ax && y == ay){
+                if (x == ax && y == ay){                   //Position de l'agent
                     std::cout << ascii[AGENT];
-                } else if (cell == EMPTY && visited && !visited->empty() && (*visited)[index(x, y)] > 0){
+                } else if (cell == EMPTY && visited && !visited->empty() && (*visited)[index(x, y)] > 0){  //Si la case déjà visité avec la fréquence de passage
                     std::cout << dotColor((*visited)[index(x, y)]) << " \u00B7\033[0m";
-                } else {
+                } else {                                       //Mur, entrée, sortie ou case vide non visité
                     std::cout << ascii[cell];
                 }
             }
@@ -139,9 +137,9 @@ int Maze::index(int x, int y) const{
 void Maze::buildAscii(){
     ascii.assign(5, "  ");
     ascii[EMPTY]     = "  ";
-    ascii[WALL]      = "\033[1;97m\u2588\u2588\033[0m";   // deux blocs pleins (case carree)
-    ascii[ENTRY]     = "\033[1;32m E\033[0m";   // E en vert
-    ascii[EXIT_CELL] = "\033[1;31m S\033[0m";   // S en rouge
+    ascii[WALL]      = "\033[38;5;46m\u2588\u2588\033[0m";   // deux blocs pleins (case carree)
+    ascii[ENTRY]     = "\033[1;97m S\033[0m";   // E en blanc
+    ascii[EXIT_CELL] = "\033[1;97m S\033[0m";   // S en blanc
     ascii[AGENT]     = "\033[1;33m @\033[0m";   // @ en jaune
     
 }
@@ -210,7 +208,7 @@ void Maze::randomizeEntryExit(){
             bool corner = (x == 0 || x == width - 1) && (y == 0 || y == height - 1);
             if (!border || corner) continue;
 
-            //CASE VIDE VOISINE VIDE ?
+            //EST CE QUE L'ENTREE ET LA SORTIE DONNE BIEN SUR UNE CASE VIDE 
             int ix = x, iy = y;                  
             if (x == 0) ix = 1;
             else if (x == width - 1) ix = width - 2;

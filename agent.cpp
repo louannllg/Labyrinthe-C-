@@ -11,8 +11,8 @@
 #include "maze.h"
 
 Agent::Agent(const Maze& m, AlgoType initialAlgo): 
-    maze(m),  
-    agentX(0), 
+    maze(m),                                        //On initialise son labyrinthe 
+    agentX(0),                                      //Et tout les paramètres à 0
     agentY(0), 
     steps(0), 
     explored(0), 
@@ -24,10 +24,10 @@ Agent::Agent(const Maze& m, AlgoType initialAlgo):
 
 //ON PLACE L'AGENT A L'ENTREE, ON REINITIALISE LES PAS ET LES CASES EXPLOREES, ON REINITIALISE LE TABLEAU DES CASES VISITEES
 void Agent::resetAgent(){
-    while (!openStack.empty()){
+    while (!openStack.empty()){                   //On vide toute la pile au début (au cas où)
         openStack.pop();
     }
-    agentX = maze.getEntryX();
+    agentX = maze.getEntryX();                      //On positionne l'agent à l'entrée
     agentY = maze.getEntryY();
     steps = 0;
     visited.assign(maze.getWidth() * maze.getHeight(), 0);
@@ -85,16 +85,18 @@ bool Agent::moveAgent(){
         }
         auto[cx, cy] = openStack.top();     //On regarde les élements au sommet de la pile 
         openStack.pop();                    //On suprime les coordonnées 
-    
+
+
+        // ON DEPLACE L'AGENT
         if ( cx != agentX || cy != agentY){   //Si l'agent n'est pas déja sur la case en haut de la pile on le fait aller dessus
             agentX = cx;
             agentY = cy;
             steps += 1;
-            if (visited[maze.index(agentX,agentY)] == 0){ //Si la case n'est pas visité on la rajoute aux cases exploré et on la marque comme visité 
+            if (visited[maze.index(agentX,agentY)] == 0){   //Si la case n'est pas visité on la rajoute aux cases exploré et on la marque comme visité 
                 explored += 1;
                 visited[maze.index(agentX,agentY)] = 1;
             } else {
-            visited[maze.index(agentX,agentY)] += 1; // pour le comptage du nombre de passage 
+            visited[maze.index(agentX,agentY)] += 1;        // pour le comptage du nombre de passage 
             }
         }
     
@@ -120,10 +122,13 @@ bool Agent::moveAgent(){
     return true;
 }
 
+//AGENT A LA SORTIE
 bool Agent::isAgentAtExit() const{
     return (agentX == maze.getExitX() && agentY == maze.getExitY());
 }
 
+
+//GETTERS 
 int Agent::getSteps() const{
     return steps;
 }
